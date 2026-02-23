@@ -2,6 +2,7 @@ package com.github.akiym.symbolopener
 
 import com.intellij.find.FindManager
 import com.intellij.find.findInProject.FindInProjectManager
+import com.intellij.ide.util.gotoByName.GotoClassModel2
 import com.intellij.ide.util.gotoByName.GotoSymbolModel2
 import com.intellij.navigation.NavigationItem
 import com.intellij.notification.NotificationGroupManager
@@ -22,9 +23,10 @@ object SymbolResolver {
     fun resolveAndNavigate(project: Project, symbolName: String, kind: String?) {
         val disposable = Disposer.newDisposable("SymbolResolver")
         try {
-            val model = GotoSymbolModel2(project, disposable)
-            val elements = model.getElementsByName(symbolName, false, symbolName)
-            val navigationItems = elements.filterIsInstance<NavigationItem>()
+            val symbolModel = GotoSymbolModel2(project, disposable)
+            val classModel = GotoClassModel2(project)
+
+            val navigationItems = findNavigationItems(symbolModel, classModel, symbolName)
 
             val filtered = if (kind != null) {
                 val kindFiltered = navigationItems.filter { matchesKind(it, kind) }
@@ -47,6 +49,40 @@ object SymbolResolver {
         } finally {
             Disposer.dispose(disposable)
         }
+    }
+
+    private fun findNavigationItems(
+        symbolModel: GotoSymbolModel2,
+        classModel: GotoClassModel2,
+        symbolName: String,
+    ): List<NavigationItem> {
+        val symbolElements = symbolModel.getElementsByName(symbolName, false, symbolName)
+        val classElements = classModel.getElementsByName(symbolName, false, symbolName)
+
+        if (symbolElements.isNotEmpty() || classElements.isNotEmpty()) {
+            return (symbolElements.toList() + classElements.toList())
+                .distinct()
+                .filterIsInstance<NavigationItem>()
+        }
+
+        // Some languages (e.g. Go) index symbols with package-qualified names
+        // (e.g. "main.funcName"). If exact match fails, search for names ending
+        // with ".<symbolName>" and look up those qualified names.
+        val suffix = ".$symbolName"
+        val qualifiedNames = symbolModel.getNames(false)
+            .filter { it.endsWith(suffix) }
+        val qualifiedClassNames = classModel.getNames(false)
+            .filter { it.endsWith(suffix) }
+
+        val items = mutableListOf<Any>()
+        for (name in qualifiedNames) {
+            items.addAll(symbolModel.getElementsByName(name, false, name))
+        }
+        for (name in qualifiedClassNames) {
+            items.addAll(classModel.getElementsByName(name, false, name))
+        }
+
+        return items.distinct().filterIsInstance<NavigationItem>()
     }
 
     private fun showSymbolChooser(items: List<NavigationItem>, symbolName: String) {
