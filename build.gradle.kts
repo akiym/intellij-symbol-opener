@@ -4,7 +4,7 @@ plugins {
     id("org.jetbrains.intellij.platform") version "2.10.2"
 }
 
-group = "com.github.akiym.intellijsymbolopener"
+group = "com.github.akiym.symbolopener"
 version = "1.0-SNAPSHOT"
 
 repositories {
@@ -19,7 +19,6 @@ dependencies {
     intellijPlatform {
         intellijIdea("2025.2.4")
         testFramework(org.jetbrains.intellij.platform.gradle.TestFrameworkType.Platform)
-
 
         // Add plugin dependencies for compilation here, example:
         // bundledPlugin("com.intellij.java")
