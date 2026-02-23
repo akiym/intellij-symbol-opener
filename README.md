@@ -4,20 +4,47 @@ IntelliJ plugin that opens symbol definitions via `jetbrains://` protocol handle
 
 ## URI Format
 
+### Symbol
+
 ```
 jetbrains://idea/com.github.akiym.symbol-opener?symbol=createHandler&cwd=/path/to/project&kind=Function
 ```
 
-| Parameter | Required | Description                                          |
-| --------- | -------- | ---------------------------------------------------- |
-| `symbol`  | Yes      | Symbol name to search                                |
-| `cwd`     | Yes      | Project root directory                               |
-| `kind`    | No       | Filter by kind (Function, Class, Method, etc.)       |
+| Parameter | Required | Description                                    |
+| --------- | -------- | ---------------------------------------------- |
+| `symbol`  | Yes      | Symbol name to search                          |
+| `cwd`     | Yes      | Project root directory                         |
+| `kind`    | No       | Filter by kind (Function, Class, Method, etc.) |
+
+### File
+
+```
+jetbrains://idea/com.github.akiym.symbol-opener?file=src/main/App.kt&cwd=/path/to/project
+```
+
+| Parameter | Required | Description          |
+| --------- | -------- | -------------------- |
+| `file`    | Yes      | File path to open    |
+| `cwd`     | Yes      | Project root directory |
+
+### File Path Resolution
+
+The `file` parameter is resolved in the following order:
+
+1. **Absolute path** — opened directly
+2. **Relative path** — resolved against `cwd`
+3. **Partial path** — searches the project for files whose path ends with the given value (e.g., `App.kt` or `main/App.kt`)
+
+If multiple files match a partial path, a popup is shown to choose from the candidates.
 
 ## Usage
 
 ```bash
+# Open by symbol
 open "jetbrains://idea/com.github.akiym.symbol-opener?symbol=createHandler&cwd=/Users/you/src/your-project"
+
+# Open by file
+open "jetbrains://idea/com.github.akiym.symbol-opener?file=src/main/App.kt&cwd=/Users/you/src/your-project"
 ```
 
 > **Note**: The `jetbrains://` protocol is handled by JetBrains Toolbox. Make sure Toolbox is installed and running.

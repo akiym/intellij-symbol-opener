@@ -11,9 +11,14 @@ import kotlin.io.path.exists
 
 class SymbolOpenerCommand : JBProtocolCommand("com.github.akiym.symbol-opener") {
     override suspend fun execute(target: String?, parameters: Map<String, String>, fragment: String?): String? {
-        val symbol = parameters["symbol"] ?: return "Missing 'symbol' parameter"
+        val symbol = parameters["symbol"]
+        val file = parameters["file"]
         val cwd = parameters["cwd"] ?: return "Missing 'cwd' parameter"
         val kind = parameters["kind"]
+
+        if (symbol == null && file == null) {
+            return "Missing 'symbol' or 'file' parameter"
+        }
 
         val cwdPath = Path.of(cwd).normalize()
         if (!cwdPath.exists()) {
@@ -29,7 +34,11 @@ class SymbolOpenerCommand : JBProtocolCommand("com.github.akiym.symbol-opener") 
         DumbService.getInstance(project).runWhenSmart {
             ApplicationManager.getApplication().invokeLater {
                 if (!project.isDisposed) {
-                    SymbolResolver.resolveAndNavigate(project, symbol, kind)
+                    if (file != null) {
+                        FileResolver.resolveAndOpen(project, file, cwd)
+                    } else if (symbol != null) {
+                        SymbolResolver.resolveAndNavigate(project, symbol, kind)
+                    }
                 }
             }
         }
