@@ -35,8 +35,9 @@ class SymbolOpenerCommand : JBProtocolCommand("com.github.akiym.symbol-opener") 
                 if (!project.isDisposed) {
                     if (file != null) {
                         val line = parameters["line"]?.toIntOrNull()?.takeIf { it > 0 }
+                        val endLine = parameters["endLine"]?.toIntOrNull()?.takeIf { it > 0 }
                         val column = parameters["column"]?.toIntOrNull()?.takeIf { it > 0 }
-                        FileResolver.resolveAndOpen(project, file, cwd, line, column)
+                        FileResolver.resolveAndOpen(project, file, cwd, line, endLine, column)
                     } else if (symbol != null) {
                         val kind = parameters["kind"]
                         SymbolResolver.resolveAndNavigate(project, symbol, kind)

@@ -19,13 +19,16 @@ jetbrains://idea/com.github.akiym.symbol-opener?symbol=createHandler&cwd=/path/t
 ### File
 
 ```
-jetbrains://idea/com.github.akiym.symbol-opener?file=src/main/App.kt&cwd=/path/to/project
+jetbrains://idea/com.github.akiym.symbol-opener?file=src/main/App.kt&cwd=/path/to/project&line=42&endLine=50&column=10
 ```
 
-| Parameter | Required | Description          |
-| --------- | -------- | -------------------- |
-| `file`    | Yes      | File path to open    |
-| `cwd`     | Yes      | Project root directory |
+| Parameter | Required | Description                                       |
+| --------- | -------- |---------------------------------------------------|
+| `file`    | Yes      | File path to open                                 |
+| `cwd`     | Yes      | Project root directory                            |
+| `line`    | No       | Line number to navigate to (1-based)              |
+| `endLine` | No       | End line for range selection (1-based)            |
+| `column`  | No       | Column number to navigate to (1-based, default 1) |
 
 ### File Path Resolution
 
@@ -45,6 +48,12 @@ open "jetbrains://idea/com.github.akiym.symbol-opener?symbol=createHandler&cwd=/
 
 # Open by file
 open "jetbrains://idea/com.github.akiym.symbol-opener?file=src/main/App.kt&cwd=/Users/you/src/your-project"
+
+# Open file at specific line and column
+open "jetbrains://idea/com.github.akiym.symbol-opener?file=src/main/App.kt&cwd=/Users/you/src/your-project&line=42&column=10"
+
+# Open file with line range selection
+open "jetbrains://idea/com.github.akiym.symbol-opener?file=src/main/App.kt&cwd=/Users/you/src/your-project&line=42&endLine=50"
 ```
 
 > **Note**: The `jetbrains://` protocol is handled by JetBrains Toolbox. Make sure Toolbox is installed and running.
