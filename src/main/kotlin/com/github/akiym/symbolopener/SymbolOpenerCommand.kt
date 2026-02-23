@@ -14,7 +14,6 @@ class SymbolOpenerCommand : JBProtocolCommand("com.github.akiym.symbol-opener") 
         val symbol = parameters["symbol"]
         val file = parameters["file"]
         val cwd = parameters["cwd"] ?: return "Missing 'cwd' parameter"
-        val kind = parameters["kind"]
 
         if (symbol == null && file == null) {
             return "Missing 'symbol' or 'file' parameter"
@@ -35,8 +34,11 @@ class SymbolOpenerCommand : JBProtocolCommand("com.github.akiym.symbol-opener") 
             ApplicationManager.getApplication().invokeLater {
                 if (!project.isDisposed) {
                     if (file != null) {
-                        FileResolver.resolveAndOpen(project, file, cwd)
+                        val line = parameters["line"]?.toIntOrNull()?.takeIf { it > 0 }
+                        val column = parameters["column"]?.toIntOrNull()?.takeIf { it > 0 }
+                        FileResolver.resolveAndOpen(project, file, cwd, line, column)
                     } else if (symbol != null) {
+                        val kind = parameters["kind"]
                         SymbolResolver.resolveAndNavigate(project, symbol, kind)
                     }
                 }

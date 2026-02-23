@@ -4,6 +4,7 @@ import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.fileEditor.FileEditorManager
+import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
@@ -17,7 +18,7 @@ import javax.swing.JList
 object FileResolver {
     private val LOG = Logger.getInstance(FileResolver::class.java)
 
-    fun resolveAndOpen(project: Project, filePath: String, cwd: String) {
+    fun resolveAndOpen(project: Project, filePath: String, cwd: String, line: Int?, column: Int?) {
         try {
             val cwdPath = Path.of(cwd).normalize()
 
@@ -25,7 +26,7 @@ object FileResolver {
             if (Path.of(filePath).isAbsolute) {
                 val vf = LocalFileSystem.getInstance().findFileByPath(filePath)
                 if (vf != null && !vf.isDirectory) {
-                    openFile(project, vf)
+                    openFile(project, vf, line, column)
                     return
                 }
             }
@@ -34,7 +35,7 @@ object FileResolver {
             val resolvedPath = cwdPath.resolve(filePath).normalize()
             val vf = LocalFileSystem.getInstance().findFileByPath(resolvedPath.toString())
             if (vf != null && !vf.isDirectory) {
-                openFile(project, vf)
+                openFile(project, vf, line, column)
                 return
             }
 
@@ -46,8 +47,8 @@ object FileResolver {
                 .filter { it.path.endsWith(suffix) }
 
             when {
-                candidates.size == 1 -> openFile(project, candidates.first())
-                candidates.size > 1 -> showFileChooser(project, candidates, filePath)
+                candidates.size == 1 -> openFile(project, candidates.first(), line, column)
+                candidates.size > 1 -> showFileChooser(project, candidates, filePath, line, column)
                 else -> {
                     NotificationGroupManager.getInstance()
                         .getNotificationGroup("Symbol Opener")
@@ -64,11 +65,16 @@ object FileResolver {
         }
     }
 
-    private fun openFile(project: Project, file: VirtualFile) {
-        FileEditorManager.getInstance(project).openFile(file, true)
+    private fun openFile(project: Project, file: VirtualFile, line: Int?, column: Int?) {
+        if (line != null) {
+            val descriptor = OpenFileDescriptor(project, file, line - 1, (column ?: 1) - 1)
+            descriptor.navigate(true)
+        } else {
+            FileEditorManager.getInstance(project).openFile(file, true)
+        }
     }
 
-    private fun showFileChooser(project: Project, files: Collection<VirtualFile>, filePath: String) {
+    private fun showFileChooser(project: Project, files: Collection<VirtualFile>, filePath: String, line: Int?, column: Int?) {
         val fileList = files.toList()
         val basePath = project.basePath ?: ""
         JBPopupFactory.getInstance()
@@ -91,7 +97,7 @@ object FileResolver {
                     append(relativePath)
                 }
             })
-            .setItemChosenCallback { openFile(project, it) }
+            .setItemChosenCallback { openFile(project, it, line, column) }
             .setNamerForFiltering { it.name }
             .createPopup()
             .showInFocusCenter()
